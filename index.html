@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rotating Tic Tac Toe</title>
+    
+    <style>
+        /* --- CSS Variables & Themes --- */
+        :root {
+            color-scheme: dark; 
+            
+            --bg-color: #000;
+            --text-color: #ffffff;
+            --board-bg: rgba(20, 0, 40, 0.4);
+            --cell-bg: rgba(255, 255, 255, 0.15);
+            --cell-border: #ff00ff;
+            --cell-shadow: 0 0 18px #ff00ff, 0 0 35px rgba(0, 255, 255, 0.6) inset;
+            --text-shadow: 0 0 12px #ffffff, 0 0 25px #ff00ff;
+            --menu-bg: rgba(25, 0, 40, 0.75);
+            --banner-bg: rgba(25, 0, 40, 0.9);
+            --btn-bg: linear-gradient(45deg, #ff003c, #ffea00, #00e5ff);
+            --btn-color: #000;
+            --select-bg: rgba(255, 255, 255, 0.2);
+            --dropdown-bg: #1a0533;
+            --dropdown-hover: rgba(255, 255, 255, 0.3);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --btn-hover-glow: #ffea00;
+        }
+
+        body.theme-rainbow {
+            background: linear-gradient(124deg, #ff2400, #e81d1d, #e8b71d, #e3e81d, #1de840, #1ddde8, #2b1de8, #dd00f3, #dd00f3);
+            background-size: 600% 600%;
+            animation: rainbowFlow 10s ease infinite;
+        }
+
+        body.theme-neon {
+            --text-color: #ffffff;
+            --board-bg: rgba(10, 10, 10, 0.85);
+            --cell-bg: rgba(20, 20, 20, 0.8);
+            --cell-border: #00ffcc; 
+            --cell-shadow: 0 0 15px #00ffcc, 0 0 30px #00ffcc inset;
+            --text-shadow: 0 0 10px #00ffcc, 0 0 20px #00ffcc;
+            --menu-bg: rgba(10, 10, 10, 0.9);
+            --banner-bg: rgba(5, 5, 5, 0.95);
+            --btn-bg: #00ffcc;
+            --btn-color: #000;
+            --select-bg: rgba(0, 255, 204, 0.15);
+            --dropdown-bg: #0a0a0a;
+            --dropdown-hover: rgba(0, 255, 204, 0.35);
+            --glass-border: rgba(0, 255, 204, 0.5);
+            --btn-hover-glow: #00ffcc;
+            background: #050505; 
+            animation: colorCycle 8s linear infinite; 
+        }
+
+        /* --- RETRO MONOCHROME SUITE --- */
+        body.theme-green, body.theme-blue {
+            color-scheme: light;
+            animation: none;
+        }
+        body.theme-green *, body.theme-blue * {
+            font-family: 'Courier New', Courier, monospace !important;
+            text-transform: uppercase;
+            border-radius: 0px !important; 
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        /* Nokia Green */
+        body.theme-green {
+            --bg-color: #c7f0d5;
+            --text-color: #43523d;
+            --board-bg: #b5dcbe;
+            --cell-bg: #c7f0d5;
+            --cell-border: #43523d;
+            --menu-bg: #b5dcbe;
+            --banner-bg: #9ec4a7;
+            --btn-bg: #43523d;
+            --btn-color: #c7f0d5;
+            --select-bg: rgba(67, 82, 61, 0.15);
+            --dropdown-bg: #b5dcbe;
+            --dropdown-hover: rgba(67, 82, 61, 0.25);
+            --glass-border: #43523d;
+            --btn-hover-glow: #43523d;
+            background: #c7f0d5;
+        }
+
+        /* Nokia Blue */
+        body.theme-blue {
+            --bg-color: #cde6ff;
+            --text-color: #2b3e50;
+            --board-bg: #b0d4fa;
+            --cell-bg: #cde6ff;
+            --cell-border: #2b3e50;
+            --menu-bg: #b0d4fa;
+            --banner-bg: #99c5f2;
+            --btn-bg: #2b3e50;
+            --btn-color: #cde6ff;
+            --select-bg: rgba(43, 62, 80, 0.15);
+            --dropdown-bg: #b0d4fa;
+            --dropdown-hover: rgba(43, 62, 80, 0.25);
+            --glass-border: #2b3e50;
+            --btn-hover-glow: #2b3e50;
+            background: #cde6ff;
+        }
+
+        /* --- Base & Reset --- */
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Prevent mobile highlighting/context menus */
+        body {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            
+            margin: 0; 
+            padding: 0;
+            background-color: var(--bg-color);
+            background-attachment: fixed;
+            color: var(--text-color);
+            transition: background 0.6s ease, --btn-bg 0.6s ease;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            min-height: 100vh; 
+            overflow: hidden; 
+            width: 100vw; 
+            height: 100vh;
+        }
+
+        /* --- Layouts & Screens --- */
+        .screen {
+            display: none; 
+            flex-direction: column; 
+            align-items: center;
+            width: 100%; 
+            height: 100vh; 
+            padding: 16px 20px;
+            max-width: 600px; 
+            margin: 0 auto; 
+            overflow-y: auto;
+        }
+
+        .screen.active { 
+            display: flex; 
+        }
+
+        .title-wrapper { 
+            text-align: center; 
+            margin-bottom: 20px; 
+            width: 100%; 
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 8vw, 3.5rem); 
+            color: var(--text-color);
+            text-shadow: var(--text-shadow); 
+            letter-spacing: 2px; 
+            margin: 0;
+            animation: titleFloat 3s ease-in-out infinite;
+            line-height: 1.1; 
+            font-weight: 900; 
+            text-transform: uppercase;
+        }
+
+        /* --- UI Components (Menu, Buttons, Selects) --- */
+        .menu-container {
+            background: var(--menu-bg); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px);
+            padding: 24px; 
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--glass-border);
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+            width: 100%; 
+            max-width: 440px;
+            border: 1px solid var(--glass-border); 
+        }
+
+        .menu-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 14px 16px; 
+        }
+
+        .menu-group { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 6px; 
+            position: relative; 
+        }
+
+        .menu-group.full-width { 
+            grid-column: span 2; 
+        }
+
+        label { 
+            font-weight: 800; 
+            font-size: 0.75rem; 
+            color: var(--text-color); 
+            letter-spacing: 1px; 
+            text-transform: uppercase; 
+            opacity: 0.9; 
+        }
+
+        /* Custom Select Dropdowns */
+        select { display: none; }
+        .custom-select-wrapper { position: relative; width: 100%; }
+
+        .custom-select-display {
+            background-color: var(--select-bg); 
+            color: var(--text-color);
+            padding: 10px 32px 10px 14px; 
+            border-radius: 12px;
+            border: 1px solid var(--glass-border); 
+            font-size: 0.9rem; 
+            font-weight: 700;
+            cursor: pointer; 
+            transition: all 0.2s ease;
+            position: relative; 
+            text-overflow: ellipsis; 
+            white-space: nowrap; 
+            overflow: hidden;
+        }
+
+        .custom-select-display::after {
+            content: '▼'; 
+            position: absolute; 
+            right: 12px; 
+            top: 50%;
+            transform: translateY(-50%) scale(0.8); 
+            pointer-events: none; 
+            opacity: 0.9;
+        }
+
+        .custom-select-display.open {
+            border-color: var(--text-color); 
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.2); 
+            border-bottom-left-radius: 0; 
+            border-bottom-right-radius: 0;
+        }
+
+        .custom-select-options {
+            position: absolute; 
+            top: 100%; 
+            left: 0; 
+            right: 0;
+            background-color: var(--dropdown-bg); 
+            border: 1px solid var(--glass-border);
+            border-top: none; 
+            border-bottom-left-radius: 12px; 
+            border-bottom-right-radius: 12px;
+            max-height: 200px; 
+            overflow-y: auto; 
+            z-index: 50; 
+            display: none;
+            flex-direction: column; 
+            box-shadow: 0 15px 30px rgba(0,0,0,0.8);
+        }
+
+        .custom-select-options.show { display: flex; }
+
+        .custom-option { 
+            padding: 12px 14px; 
+            color: #fff; 
+            font-size: 0.9rem; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: background 0.2s; 
+        }
+
+        .custom-option:hover { 
+            background-color: var(--dropdown-hover); 
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--btn-bg); 
+            color: var(--btn-color); 
+            font-weight: 800; 
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); 
+            border: none; 
+            border-radius: 12px;
+            padding: 14px 20px; 
+            font-size: 1.05rem; 
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s, box-shadow 0.2s; 
+            letter-spacing: 1.5px;
+            position: relative; 
+            overflow: hidden; 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .btn.full-width { margin-top: 6px; }
+
+        .btn::after {
+            content: ''; 
+            position: absolute; 
+            top: -50%; 
+            left: -50%; 
+            width: 200%; 
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 60%);
+            opacity: 0; 
+            transition: opacity 0.3s; 
+            pointer-events: none;
+        }
+
+        .btn:hover::after { opacity: 1; }
+        .btn:hover { 
+            transform: scale(1.03); 
+            filter: brightness(1.2); 
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.5), 0 0 25px var(--btn-hover-glow); 
+        }
+        .btn:active { 
+            transform: scale(0.95); 
+            filter: brightness(0.9); 
+        }
+
+        /* Remove animations in retro themes for buttons */
+        body.theme-green .btn:hover, body.theme-blue .btn:hover {
+            box-shadow: none !important;
+            transform: none !important;
+        }
+
+        /* --- Gameplay Header & Banner --- */
+        .header {
+            width: 100%; 
+            max-width: 500px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            margin-bottom: 12px; 
+            background: var(--menu-bg); 
+            backdrop-filter: blur(15px);
+            padding: 12px 20px; 
+            border-radius: 18px; 
+            border: 1px solid var(--glass-border);
+            color: var(--text-color); 
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4); 
+            flex-shrink: 0; 
+            z-index: 10;
+        }
+
+        .scoreboard { 
+            font-size: 1.1rem; 
+            font-weight: 800; 
+            letter-spacing: 0.5px; 
+            text-shadow: var(--text-shadow); 
+        }
+
+        #header-home-btn { 
+            margin-top: 0; 
+            padding: 8px 16px; 
+            font-size: 0.85rem; 
+            border-radius: 10px; 
+        }
+
+        #game-status-banner {
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            gap: 12px;
+            margin-bottom: 12px; 
+            background: var(--banner-bg); 
+            backdrop-filter: blur(20px);
+            padding: 16px 20px; 
+            border-radius: 18px; 
+            border: 2px solid var(--cell-border);
+            box-shadow: 0 0 25px var(--cell-shadow); 
+            width: 100%; 
+            max-width: 500px; 
+            flex-shrink: 0;
+            animation: slideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            z-index: 5;
+        }
+
+        #game-status-banner.show { display: flex; }
+
+        .status-title { 
+            font-size: 1.8rem; 
+            font-weight: 900; 
+            color: var(--text-color); 
+            text-shadow: var(--text-shadow); 
+            letter-spacing: 1px; 
+            text-transform: uppercase;
+        }
+
+        .status-actions { 
+            display: flex; 
+            gap: 12px; 
+            width: 100%; 
+            justify-content: center; 
+        }
+
+        .status-actions .btn { 
+            padding: 12px; 
+            font-size: 0.9rem; 
+            flex: 1; 
+        }
+
+        /* --- The Game Board --- */
+        .board-wrapper {
+            flex-grow: 1; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            width: 100%; 
+            max-width: 500px; 
+            min-height: 0; 
+            padding: 10px; 
+            perspective: 1000px;
+        }
+
+        #board {
+            display: grid; 
+            gap: clamp(4px, 1.5vw, 8px); 
+            padding: clamp(8px, 2.5vw, 14px); 
+            background: var(--board-bg);
+            border-radius: 20px; 
+            border: 2px solid var(--cell-border); 
+            width: 100%;
+            max-width: min(85vw, 45vh, 400px); 
+            height: auto;
+            box-shadow: var(--cell-shadow); 
+            transition: border-color 0.3s, box-shadow 0.3s;
+            will-change: transform; 
+            transform: translateZ(0);
+        }
+
+        .cell {
+            aspect-ratio: 1; 
+            width: 100%; 
+            background: var(--cell-bg);
+            border: 1px solid var(--glass-border); 
+            border-radius: 12px;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            font-weight: 900; 
+            color: var(--text-color); 
+            text-shadow: var(--text-shadow);
+            cursor: pointer; 
+            transition: background 0.2s, transform 0.1s; 
+            -webkit-touch-callout: none;
+            will-change: transform, background;
+        }
+
+        .cell:active { 
+            background: rgba(255, 255, 255, 0.4); 
+            transform: scale(0.90); 
+        }
+
+        /* --- Animations --- */
+        @keyframes titleFloat { 
+            0%, 100% { transform: translateY(0px); } 
+            50% { transform: translateY(-5px); } 
+        }
+
+        @keyframes slideDown { 
+            0% { transform: translateY(-20px) scale(0.95); opacity: 0; } 
+            100% { transform: translateY(0) scale(1); opacity: 1; } 
+        }
+
+        @keyframes rainbowFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes colorCycle {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        @keyframes rotateBoard { 
+            from { transform: rotate(0deg) translateZ(0); } 
+            to { transform: rotate(360deg) translateZ(0); } 
+        }
+
+        @keyframes rotateAlternating { 
+            0% { transform: rotate(0deg) translateZ(0); } 
+            100% { transform: rotate(180deg) translateZ(0); } 
+        }
+
+        .rotating-slow { animation: rotateBoard 30s linear infinite; }
+        .rotating-fast { animation: rotateBoard 12s linear infinite; }
+        .rotating-alternating { animation: rotateAlternating 6s ease-in-out infinite alternate; }
+
+        /* Confetti System */
+        #confetti-container {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100vw; 
+            height: 100vh;
+            pointer-events: none; 
+            z-index: 90; 
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute; 
+            width: 14px; 
+            height: 14px; 
+            top: -20px; 
+            border-radius: 3px;
+            animation: fall linear forwards; 
+            opacity: 0; 
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; }
+            50% { transform: translateY(40vh) translateX(25px) rotate(360deg); opacity: 1; }
+            100% { transform: translateY(110vh) translateX(-25px) rotate(720deg); opacity: 0; }
+        }
+
+        /* --- Media Queries --- */
+        @media (max-width: 420px) {
+            .screen { padding: 12px 16px; }
+            .menu-container { padding: 20px 16px; gap: 12px; }
+            .menu-grid { gap: 10px 12px; }
+            .header { padding: 10px 16px; margin-bottom: 10px; }
+            .custom-select-display { font-size: 0.85rem; padding: 8px 28px 8px 12px; }
+            label { font-size: 0.7rem; }
+            .btn { padding: 12px 16px; font-size: 0.95rem; }
+            #game-status-banner { padding: 12px 16px; margin-bottom: 10px; }
+            .status-title { font-size: 1.4rem; }
+        }
+
+        /* Custom Scrollbars */
+        .screen::-webkit-scrollbar { width: 0; height: 0; }
+        .custom-select-options::-webkit-scrollbar { width: 4px; }
+        .custom-select-options::-webkit-scrollbar-thumb { 
+            background: var(--glass-border); 
+            border-radius: 4px; 
+        }
+    </style>
+</head>
+<body class="theme-rainbow"> 
+
+    <!-- Particle effects container for win screen -->
+    <div id="confetti-container"></div>
+
+    <!-- Main Menu Screen -->
+    <main id="main-menu" class="screen active">
+        <div class="title-wrapper">
+            <h1>Rotating Tic Tac Toe</h1> 
+        </div>
+        
+        <div class="menu-container">
+            <div class="menu-group full-width">
+                <label for="theme-select">Theme</label>
+                <select id="theme-select">
+                    <option value="rainbow" selected>Rainbow</option>
+                    <option value="green">Green</option>
+                    <option value="blue">Blue</option>
+                    <option value="neon">Neon</option> 
+                </select>
+            </div>
+
+            <div class="menu-grid">
+                <div class="menu-group">
+                    <label for="game-mode">Mode</label>
+                    <select id="game-mode">
+                        <option value="pve">Player vs AI</option>
+                        <option value="pvp">Local PvP</option>
+                    </select>
+                </div>
+
+                <div class="menu-group" id="difficulty-group">
+                    <label for="ai-difficulty">AI Level</label>
+                    <select id="ai-difficulty">
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                        <option value="unbeatable">Unbeatable (3x3)</option>
+                    </select>
+                </div>
+
+                <div class="menu-group">
+                    <label for="grid-select">Grid Size</label>
+                    <select id="grid-select">
+                        <option value="3,3,3">3x3 (3 to win)</option>
+                        <option value="4,3,3">4x3 (3 to win)</option>
+                        <option value="5,6,4">5x6 (4 to win)</option>
+                    </select>
+                </div>
+
+                <div class="menu-group">
+                    <label for="board-mode">Board Dynamics</label>
+                    <select id="board-mode">
+                        <option value="rotating">Rotating</option>
+                        <option value="static">Static</option>
+                    </select>
+                </div>
+
+                <div class="menu-group full-width" id="speed-group">
+                    <label for="rotation-speed">Rotation Speed</label>
+                    <select id="rotation-speed">
+                        <option value="slow">Slow Continuous</option>
+                        <option value="fast">Fast Continuous</option>
+                        <option value="alternating" selected>Alternating (6s)</option> 
+                    </select>
+                </div>
+
+                <!-- Sound and Haptic settings split perfectly into two columns -->
+                <div class="menu-group">
+                    <label for="sound-toggle">Audio</label>
+                    <select id="sound-toggle">
+                        <option value="on">On</option>
+                        <option value="off">Off</option>
+                    </select>
+                </div>
+
+                <div class="menu-group">
+                    <label for="haptic-toggle">Vibration</label>
+                    <select id="haptic-toggle">
+                        <option value="on">On</option>
+                        <option value="off">Off</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn full-width" id="start-btn">▶ Start Game</button>
+        </div>
+    </main>
+
+    <!-- Game Playing Screen -->
+    <section id="game-screen" class="screen">
+        <header class="header">
+            <div class="scoreboard">
+                <span id="label-p1">P1</span>: <span id="score-p1">0</span> &nbsp;|&nbsp;
+                <span id="label-p2">AI</span>: <span id="score-p2">0</span>
+            </div>
+            <button class="btn" id="header-home-btn">⌂ Home</button>
+        </header>
+
+        <div id="game-status-banner">
+            <div id="status-title" class="status-title">You Win!</div>
+            <div class="status-actions">
+                <button class="btn" id="banner-restart-btn">↻ Next Round</button>
+            </div>
+        </div>
+
+        <div class="board-wrapper">
+            <div id="board"></div>
+        </div>
+    </section>
+
+    <!-- Audio Assets -->
+    <audio id="bg-music" src="music.mp3" loop></audio>
+    <audio id="touch-sound" src="touch.mp3"></audio>
+    <audio id="gameover-sound" src="game over.mp3"></audio>
+
+    <script>
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+
+        document.addEventListener("DOMContentLoaded", () => {            
+            // Prevent unwanted scrolling on desktop (Spacebar and Arrows)
+            window.addEventListener("keydown", (event) => {
+                if (["ArrowUp", "ArrowDown", " ", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+                    event.preventDefault();
+                }
+            });
+
+            // Build our custom select dropdowns UI
+            buildCustomSelects();
+            updateTheme();
+        });
+
+
+        // ==========================================
+        // DOM ELEMENTS & GLOBAL STATE
+        // ==========================================
+
+        // Screens
+        const mainMenu = document.getElementById('main-menu');
+        const gameScreen = document.getElementById('game-screen');
+
+        // Game UI
+        const boardElement = document.getElementById('board');
+        const statusBanner = document.getElementById('game-status-banner');
+        const statusTitle = document.getElementById('status-title');
+        const confettiContainer = document.getElementById('confetti-container');
+
+        // Buttons
+        const startBtn = document.getElementById('start-btn');
+        const headerHomeBtn = document.getElementById('header-home-btn');
+        const bannerRestartBtn = document.getElementById('banner-restart-btn');
+
+        // Form Selectors
+        const themeSelect = document.getElementById('theme-select');
+        const gameModeSelect = document.getElementById('game-mode');
+        const aiDifficulty = document.getElementById('ai-difficulty');
+        const difficultyGroup = document.getElementById('difficulty-group');
+        const gridSelect = document.getElementById('grid-select');
+        const boardMode = document.getElementById('board-mode');
+        const speedGroup = document.getElementById('speed-group');
+        const rotationSpeed = document.getElementById('rotation-speed');
+        const soundToggle = document.getElementById('sound-toggle');
+        const hapticToggle = document.getElementById('haptic-toggle');
+
+        // Scoreboard
+        const labelP1 = document.getElementById('label-p1');
+        const labelP2 = document.getElementById('label-p2');
+        const scoreP1El = document.getElementById('score-p1');
+        const scoreP2El = document.getElementById('score-p2');
+
+        // Audio Elements
+        const bgMusic = document.getElementById('bg-music');
+        const touchSound = document.getElementById('touch-sound');
+        const gameoverSound = document.getElementById('gameover-sound');
+
+        // Game State Variables
+        let boardState = [];
+        let cols = 3, rows = 3, winLength = 3;
+        let currentPlayer = 'X';
+        let isGameActive = false;
+        let scoreP1 = 0, scoreP2 = 0;
+
+
+        // ==========================================
+        // AUDIO & HAPTIC MANAGEMENT
+        // ==========================================
+
+        function playAudio(audioElem) {
+            // Only play if sound is enabled
+            if (soundToggle.value === 'on') {
+                audioElem.currentTime = 0;
+                audioElem.play().catch(e => console.warn("Audio playback prevented:", e));
+            }
+        }
+
+        // Triggers device vibration if enabled and supported
+        function triggerHaptic(pattern) {
+            // Check if the user has vibration enabled in the menu
+            if (hapticToggle.value === 'on') {
+                // Check if the browser/device actually supports the Vibration API
+                if (navigator.vibrate) {
+                    try {
+                        navigator.vibrate(pattern);
+                    } catch (error) {
+                        // Silently fail on unsupported browsers (common on iOS Safari)
+                        console.warn("Vibration failed or not supported by browser.");
+                    }
+                }
+            }
+        }
+
+
+        // ==========================================
+        // MENU & UI LOGIC
+        // ==========================================
+
+        function updateTheme() {
+            document.body.className = 'theme-' + themeSelect.value;
+            // Update custom dropdown styling for retro themes
+            document.querySelectorAll('.custom-option').forEach(opt => {
+                if (themeSelect.value === 'green' || themeSelect.value === 'blue') {
+                    opt.style.color = 'var(--text-color)';
+                } else {
+                    opt.style.color = '#fff';
+                }
+            });
+        }
+        themeSelect.addEventListener('change', updateTheme);
+
+        // Handle UI visibility dependencies
+        gameModeSelect.addEventListener('change', (e) => {
+            const isPvp = (e.target.value === 'pvp');
+            difficultyGroup.style.opacity = isPvp ? '0.3' : '1';
+            difficultyGroup.style.pointerEvents = isPvp ? 'none' : 'auto';
+        });
+
+        boardMode.addEventListener('change', (e) => {
+            const isStatic = (e.target.value === 'static');
+            speedGroup.style.opacity = isStatic ? '0.3' : '1';
+            speedGroup.style.pointerEvents = isStatic ? 'none' : 'auto';
+        });
+
+        // Force realistic settings (Unbeatable AI only works on 3x3)
+        gridSelect.addEventListener('change', (e) => {
+            if (e.target.value !== '3,3,3' && aiDifficulty.value === 'unbeatable') {
+                aiDifficulty.value = 'hard';
+                updateCustomSelectDisplay(aiDifficulty);
+            }
+        });
+
+        aiDifficulty.addEventListener('change', (e) => {
+            if (e.target.value === 'unbeatable' && gridSelect.value !== '3,3,3') {
+                gridSelect.value = '3,3,3';
+                updateCustomSelectDisplay(gridSelect);
+            }
+        });
+
+        function updateCustomSelectDisplay(selectElement) {
+            const wrapper = selectElement.nextElementSibling;
+            if(wrapper && wrapper.classList.contains('custom-select-wrapper')) {
+                const display = wrapper.querySelector('.custom-select-display');
+                const selectedOption = selectElement.options[selectElement.selectedIndex];
+                display.innerText = selectedOption.text;
+            }
+        }
+
+        function showScreen(screen) {
+            mainMenu.classList.remove('active');
+            gameScreen.classList.remove('active');
+            statusBanner.classList.remove('show');
+            confettiContainer.innerHTML = ''; 
+            screen.classList.add('active');
+        }
+
+        // Return home event
+        headerHomeBtn.addEventListener('click', () => {
+            triggerHaptic(15);
+            playAudio(touchSound);
+            
+            isGameActive = false;
+            bgMusic.pause();
+            
+            showScreen(mainMenu);
+        });
+
+        // Start button event
+        startBtn.addEventListener('click', () => {
+            triggerHaptic(20); // slightly stronger tap for starting game
+            playAudio(touchSound);
+            
+            if (soundToggle.value === 'on') {
+                bgMusic.play().catch(e => console.warn(e));
+            }
+
+            updateTheme();
+
+            // Set board rotation class
+            boardElement.className = '';
+            if (boardMode.value === 'rotating') {
+                if (rotationSpeed.value === 'fast') boardElement.classList.add('rotating-fast');
+                else if (rotationSpeed.value === 'alternating') boardElement.classList.add('rotating-alternating');
+                else boardElement.classList.add('rotating-slow');
+            }
+
+            // Set up players based on mode
+            if (gameModeSelect.value === 'pvp') {
+                labelP1.innerText = "P1 (X)";
+                labelP2.innerText = "P2 (O)";
+            } else {
+                labelP1.innerText = "Player";
+                labelP2.innerText = "AI";
+            }
+
+            // Parse Grid Values
+            const gridParams = gridSelect.value.split(',');
+            cols = parseInt(gridParams[0]);
+            rows = parseInt(gridParams[1]);
+            winLength = parseInt(gridParams[2]);
+            
+            scoreP1 = 0; 
+            scoreP2 = 0; 
+            updateScoreboard();
+
+            showScreen(gameScreen);
+            startNewRound();
+        });
+
+        // Restart next round event
+        bannerRestartBtn.addEventListener('click', () => {
+            triggerHaptic(15);
+            playAudio(touchSound);
+            
+            statusBanner.classList.remove('show');
+            confettiContainer.innerHTML = '';
+            
+            startNewRound();
+        });
+
+        // ==========================================
+        // GAMEPLAY LOGIC
+        // ==========================================
+        function startNewRound() {
+            // Fill board with empty strings
+            boardState = [];
+            for (let i = 0; i < rows * cols; i++) {
+                boardState.push('');
+            }
+            
+            currentPlayer = 'X';
+            isGameActive = true;
+            statusBanner.classList.remove('show');
+            renderBoard();
+        }
+
+        function renderBoard() {
+            boardElement.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            boardElement.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+            boardElement.innerHTML = '';
+
+            const maxDimension = Math.max(cols, rows);
+            let calculatedFont = maxDimension >= 5 ? 'clamp(1rem, 4vw, 1.8rem)' : 'clamp(1.5rem, 6vw, 2.5rem)';
+
+            for (let i = 0; i < boardState.length; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.style.fontSize = calculatedFont;
+                cell.dataset.index = i;
+                cell.innerText = boardState[i];
+                cell.addEventListener('click', handleCellClick);
+                boardElement.appendChild(cell);
+            }
+        }
+
+        function handleCellClick(e) {
+            if (!isGameActive) return;
+            
+            const index = parseInt(e.target.dataset.index);
+            
+            // Prevent player from clicking during AI turn
+            if (gameModeSelect.value === 'pve' && currentPlayer !== 'X') return;
+
+            if (boardState[index] === '') {
+                triggerHaptic(10); // Very light tap when placing a piece
+                playAudio(touchSound);
+                makeMove(index, currentPlayer);
+
+                if (isGameActive) {
+                    if (gameModeSelect.value === 'pvp') {
+                        currentPlayer = (currentPlayer === 'X') ? 'O' : 'X';
+                    } else {
+                        currentPlayer = 'O';
+                        // Slight delay to make AI feel more natural
+                        setTimeout(triggerAI, 400);
+                    }
+                }
+            }
+        }
+
+        function makeMove(index, player) {
+            boardState[index] = player;
+            
+            const cell = document.querySelector(`.cell[data-index='${index}']`);
+            cell.innerText = player;
+
+            // Apply color styling based on theme
+            const curTheme = themeSelect.value;
+            if (curTheme === 'green' || curTheme === 'blue') {
+                cell.style.color = 'var(--text-color)';
+            } else if (curTheme === 'rainbow' || curTheme === 'neon') {
+                cell.style.color = '#ffffff';
+            } else {
+                cell.style.color = player === 'X' ? '#ffffff' : 'var(--cell-border)';
+            }
+
+            // Check for end conditions
+            if (checkWinCondition(boardState, player)) {
+                handleGameEnd(player);
+            } else if (!boardState.includes('')) {
+                handleGameEnd('draw');
+            }
+        }
+
+        function checkWinCondition(board, player) {
+            const directions = [
+                { dr: 0, dc: 1 },  // Horizontal
+                { dr: 1, dc: 0 },  // Vertical
+                { dr: 1, dc: 1 },  // Diagonal Right
+                { dr: 1, dc: -1 }  // Diagonal Left
+            ];
+            
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (board[r * cols + c] !== player) continue;
+                    
+                    for (let i = 0; i < directions.length; i++) {
+                        const dir = directions[i];
+                        let matchCount = 0;
+                        
+                        for (let j = 0; j < winLength; j++) {
+                            const nextRow = r + (j * dir.dr); 
+                            const nextCol = c + (j * dir.dc);
+                            
+                            if (nextRow >= 0 && nextRow < rows && nextCol >= 0 && nextCol < cols) {
+                                if (board[nextRow * cols + nextCol] === player) { 
+                                    matchCount++; 
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (matchCount === winLength) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function handleGameEnd(result) {
+            isGameActive = false;
+            playAudio(gameoverSound);
+            
+            if (result === 'X') {
+                statusTitle.innerText = gameModeSelect.value === 'pvp' ? "Player 1 Wins!" : "You Win!";
+                scoreP1++;
+                
+                triggerHaptic([50, 50, 100]); // Happy vibration pattern
+                fireConfetti();
+                
+            } else if (result === 'O') {
+                statusTitle.innerText = gameModeSelect.value === 'pvp' ? "Player 2 Wins!" : "AI Wins!";
+                scoreP2++;
+                
+                // If PvP, winning is happy. If PvE, losing to AI gets a sad vibration.
+                if (gameModeSelect.value === 'pvp') {
+                    triggerHaptic([50, 50, 100]); 
+                    fireConfetti();
+                } else {
+                    triggerHaptic([100, 50, 200]); // Sad heavy vibration pattern
+                }
+                
+            } else {
+                statusTitle.innerText = "It's a Draw!";
+                triggerHaptic([50, 50, 50]); // Neutral vibration pattern
+            }
+
+            updateScoreboard();
+            
+            // Small delay before showing banner
+            setTimeout(() => {
+                statusBanner.classList.add('show');
+            }, 300);
+        }
+
+        function updateScoreboard() {
+            scoreP1El.innerText = scoreP1; 
+            scoreP2El.innerText = scoreP2;
+        }
+
+
+        // ==========================================
+        // AI LOGIC
+        // ==========================================
+        function triggerAI() {
+            if (!isGameActive) return;
+            
+            const difficulty = aiDifficulty.value;
+            let moveIndex = -1;
+
+            if (difficulty === 'unbeatable' && cols === 3 && rows === 3) {
+                moveIndex = calculateMinimaxMove();
+            } else if (difficulty === 'hard') {
+                moveIndex = calculateHeuristicMove(true);
+            } else if (difficulty === 'medium') {
+                // 60% chance to make a smart move, 40% random
+                moveIndex = Math.random() < 0.6 ? calculateHeuristicMove(false) : getRandomEmptySpot();
+            } else {
+                moveIndex = getRandomEmptySpot();
+            }
+
+            if (moveIndex !== -1) {
+                // We do NOT trigger haptic here, because it's the AI's turn (not the human's touch)
+                playAudio(touchSound);
+                makeMove(moveIndex, 'O');
+                
+                if (isGameActive) {
+                    currentPlayer = 'X';
+                }
+            }
+        }
+
+        function getAvailableSpots(board) {
+            let spots = [];
+            for (let i = 0; i < board.length; i++) {
+                if (board[i] === '') {
+                    spots.push(i);
+                }
+            }
+            return spots;
+        }
+
+        function getRandomEmptySpot() {
+            const emptySpots = getAvailableSpots(boardState);
+            if (emptySpots.length === 0) return -1;
+            
+            const randomIndex = Math.floor(Math.random() * emptySpots.length);
+            return emptySpots[randomIndex];
+        }
+
+        function calculateHeuristicMove(isHardDifficulty) {
+            const emptySpots = getAvailableSpots(boardState);
+            
+            // 1. Check if AI can win on this move
+            for (let i = 0; i < emptySpots.length; i++) {
+                const spot = emptySpots[i];
+                boardState[spot] = 'O';
+                if (checkWinCondition(boardState, 'O')) {
+                    boardState[spot] = ''; // reset
+                    return spot;
+                }
+                boardState[spot] = '';
+            }
+            
+            // 2. Check if Player is about to win, and block them
+            for (let i = 0; i < emptySpots.length; i++) {
+                const spot = emptySpots[i];
+                boardState[spot] = 'X';
+                if (checkWinCondition(boardState, 'X')) {
+                    boardState[spot] = ''; // reset
+                    return spot;
+                }
+                boardState[spot] = '';
+            }
+            
+            // 3. Take the center if available (only on Hard)
+            if (isHardDifficulty) {
+                const centerIndex = Math.floor((rows * cols) / 2);
+                if (boardState[centerIndex] === '') {
+                    return centerIndex;
+                }
+            }
+            
+            // 4. Otherwise, pick randomly
+            return getRandomEmptySpot();
+        }
+
+        function calculateMinimaxMove() {
+            let bestScore = -Infinity; 
+            let bestMove = -1;
+            
+            for (let i = 0; i < 9; i++) {
+                if (boardState[i] === '') {
+                    boardState[i] = 'O'; 
+                    let score = executeMinimax(boardState, 0, false); 
+                    boardState[i] = ''; // backtrack
+                    
+                    if (score > bestScore) { 
+                        bestScore = score; 
+                        bestMove = i; 
+                    }
+                }
+            }
+            return bestMove;
+        }
+
+        function executeMinimax(board, depth, isMaximizing) {
+            const scoreMap = { 'O': 10, 'X': -10, 'draw': 0 };
+            
+            if (checkWinCondition(board, 'O')) return scoreMap['O'] - depth;
+            if (checkWinCondition(board, 'X')) return scoreMap['X'] + depth;
+            if (getAvailableSpots(board).length === 0) return scoreMap['draw'];
+
+            if (isMaximizing) {
+                let maxScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') { 
+                        board[i] = 'O'; 
+                        let currentScore = executeMinimax(board, depth + 1, false);
+                        maxScore = Math.max(currentScore, maxScore); 
+                        board[i] = ''; 
+                    }
+                }
+                return maxScore;
+            } else {
+                let minScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') { 
+                        board[i] = 'X'; 
+                        let currentScore = executeMinimax(board, depth + 1, true);
+                        minScore = Math.min(currentScore, minScore); 
+                        board[i] = ''; 
+                    }
+                }
+                return minScore;
+            }
+        }
+
+
+        // ==========================================
+        // VISUAL EFFECTS
+        // ==========================================
+        function fireConfetti() {
+            confettiContainer.innerHTML = '';
+            const particleCount = 100;
+            const theme = themeSelect.value;
+            
+            let colors = [];
+            if (theme === 'rainbow') {
+                colors = ['#ff003c', '#ffea00', '#00e5ff', '#aa00ff', '#ffffff', '#00ff00'];
+            } else if (theme === 'neon') {
+                colors = ['#00ffcc', '#ff00ff', '#ffff00', '#00e5ff'];
+            } else if (theme === 'green') {
+                colors = ['#43523d', '#333e2e'];
+            } else if (theme === 'blue') {
+                colors = ['#2b3e50', '#1c2936'];
+            } else {
+                colors = ['#ffffff'];
+            }
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                // Randomize position and animation properties
+                particle.style.left = (Math.random() * 100) + 'vw';
+                particle.style.color = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.backgroundColor = 'currentColor';
+                particle.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+                particle.style.animationDelay = (Math.random() * 0.2) + 's';
+                
+                confettiContainer.appendChild(particle);
+            }
+            
+            // Clean up DOM after animation finishes
+            setTimeout(() => { 
+                confettiContainer.innerHTML = ''; 
+            }, 4000);
+        }
+
+
+        // ==========================================
+        // UTILITIES: CUSTOM SELECT DROPDOWNS
+        // ==========================================
+        function buildCustomSelects() {
+            const allSelects = document.querySelectorAll('select');
+            
+            allSelects.forEach(selectElement => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'custom-select-wrapper';
+                
+                const display = document.createElement('div');
+                display.className = 'custom-select-display';
+                display.innerText = selectElement.options[selectElement.selectedIndex].text;
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'custom-select-options';
+
+                Array.from(selectElement.options).forEach(option => {
+                    const optDiv = document.createElement('div');
+                    optDiv.className = 'custom-option';
+                    optDiv.innerText = option.text;
+                    optDiv.dataset.value = option.value;
+                    
+                    // Set correct font color for custom options initially
+                    if (themeSelect.value === 'green' || themeSelect.value === 'blue') {
+                        optDiv.style.color = 'var(--text-color)';
+                    }
+                    
+                    optDiv.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        triggerHaptic(10); // Light haptic when selecting an option in menu
+                        
+                        selectElement.value = option.value;
+                        display.innerText = option.text;
+                        optionsContainer.classList.remove('show');
+                        display.classList.remove('open');
+                        
+                        // Trigger change event to update dependencies
+                        selectElement.dispatchEvent(new Event('change'));
+                    });
+                    optionsContainer.appendChild(optDiv);
+                });
+
+                // Toggle dropdown open/close
+                display.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    triggerHaptic(10); // Light haptic when opening a dropdown
+                    
+                    const isOpen = optionsContainer.classList.contains('show');
+                    
+                    // Close all other open dropdowns
+                    document.querySelectorAll('.custom-select-options').forEach(el => el.classList.remove('show'));
+                    document.querySelectorAll('.custom-select-display').forEach(el => el.classList.remove('open'));
+                    
+                    if (!isOpen) {
+                        optionsContainer.classList.add('show');
+                        display.classList.add('open');
+                    }
+                });
+
+                wrapper.appendChild(display);
+                wrapper.appendChild(optionsContainer);
+                selectElement.parentNode.insertBefore(wrapper, selectElement.nextSibling);
+            });
+
+            // Close dropdowns if user clicks anywhere outside
+            document.addEventListener('click', () => {
+                document.querySelectorAll('.custom-select-options').forEach(el => el.classList.remove('show'));
+                document.querySelectorAll('.custom-select-display').forEach(el => el.classList.remove('open'));
+            });
+        }
+    </script>
+</body>
+</html>
